@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MomoGrid · 墨墨格</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        body {
+            background: linear-gradient(135deg, #fdeff9 0%, #e6f0ff 50%, #f0fff4 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+            touch-action: manipulation;
+        }
+
+        .lang-toggle {
+            position: fixed;
+            top: calc(12px + env(safe-area-inset-top));
+            right: 16px;
+            z-index: 2000;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(200, 180, 220, 0.5);
+            border-radius: 2rem;
+            padding: 0.35rem 0.9rem;
+            font-size: 0.75rem;
+            color: #8a7a9a;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 12px rgba(180, 160, 200, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        /* ========== 开场键盘 ========== */
+        #keypadScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.8rem;
+            width: 100%;
+            max-height: 100vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        #keypadScreen.hidden { display: none; }
+
+        .keypad-title {
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: #7a6a8a;
+            letter-spacing: 3px;
+            text-shadow: 0 2px 8px rgba(180, 160, 200, 0.3);
+        }
+        .keypad-subtitle {
+            font-size: 0.75rem;
+            color: #a89ab8;
+            letter-spacing: 1.5px;
+            margin-top: -0.5rem;
+        }
+
+        .keyboard-case {
+            background: rgba(255, 255, 255, 0.45);
+            padding: 0.8rem 0.6rem;
+            border-radius: 1.2rem;
+            box-shadow:
+                0 16px 40px rgba(160, 140, 190, 0.3),
+                inset 0 2px 6px rgba(255, 255, 255, 0.9),
+                inset 0 -4px 10px rgba(160, 140, 190, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .keyboard-inner {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            background: rgba(230, 220, 245, 0.35);
+            padding: 0.5rem;
+            border-radius: 0.8rem;
+            box-shadow: inset 0 2px 8px rgba(140, 120, 170, 0.15);
+            min-width: 560px; /* 手机横向滚动 */
+        }
+
+        .key-row {
+            display: flex;
+            gap: 0.25rem;
+            justify-content: center;
+        }
+
+        .key-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 0.5rem;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow:
+                0 2px 0 rgba(160, 140, 190, 0.35),
+                0 3px 6px rgba(160, 140, 190, 0.2),
+                inset 0 1px 2px rgba(255, 255, 255, 0.7);
+            color: #5a4a6a;
+            font-family: inherit;
+            flex-shrink: 0;
+        }
+        .key-btn:active {
+            transform: translateY(1px);
+            box-shadow:
+                0 1px 0 rgba(160, 140, 190, 0.35),
+                0 1px 3px rgba(160, 140, 190, 0.2),
+                inset 0 1px 2px rgba(255, 255, 255, 0.6);
+        }
+        .key-btn .check {
+            position: absolute;
+            top: 1px;
+            right: 3px;
+            font-size: 0.5rem;
+            color: #3d8b3d;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .key-btn.saved .check { opacity: 1; }
+
+        .key-btn.c0 { background: #FFB3BA; }
+        .key-btn.c1 { background: #FFDFBA; }
+        .key-btn.c2 { background: #FFFFBA; }
+        .key-btn.c3 { background: #BAFFC9; }
+        .key-btn.c4 { background: #BAE1FF; }
+        .key-btn.c5 { background: #E0BBE4; }
+        .key-btn.c6 { background: #FFC8DD; }
+        .key-btn.c7 { background: #BDE0FE; }
+        .key-btn.c8 { background: #CAFFBF; }
+        .key-btn.c9 { background: #FFD6A5; }
+
+        .key-fn {
+            height: 38px;
+            border-radius: 0.5rem;
+            border: none;
+            font-size: 0.6rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #a898b8;
+            background: rgba(210, 200, 230, 0.45);
+            box-shadow:
+                0 2px 0 rgba(180, 165, 200, 0.25),
+                inset 0 1px 2px rgba(255, 255, 255, 0.5);
+            font-family: inherit;
+            letter-spacing: 0.3px;
+            flex-shrink: 0;
+            pointer-events: none;
+        }
+
+        .key-fn.w-tab { width: 52px; }
+        .key-fn.w-caps { width: 62px; }
+        .key-fn.w-shift-l { width: 70px; }
+        .key-fn.w-shift-r { width: 70px; }
+        .key-fn.w-enter { width: 70px; }
+        .key-fn.w-back { width: 62px; }
+        .key-fn.w-space { width: 180px; }
+        .key-fn.w-ctrl { width: 50px; }
+
+        .start-typing-btn {
+            padding: 0.75rem 2rem;
+            border-radius: 3rem;
+            border: none;
+            background: linear-gradient(135deg, #c8b6e2, #a8d8ea);
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(160, 140, 200, 0.35);
+            font-family: inherit;
+        }
+        .start-typing-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* ========== 画布界面 ========== */
+        #drawScreen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.8rem;
+            width: 100%;
+        }
+        #drawScreen.show { display: flex; }
+
+        .draw-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.85rem;
+            color: #8a7a9a;
+        }
+        .draw-header .digit-tag {
+            background: #ffffffcc;
+            padding: 0.25rem 1rem;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 1rem;
+            color: #6a5a7a;
+            box-shadow: 0 4px 12px rgba(180, 160, 200, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            min-width: 2.5rem;
+            text-align: center;
+        }
+
+        .draw-canvas-wrap {
+            position: relative;
+            border-radius: 1.6rem;
+            padding: 6px;
+            background: rgba(255, 255, 255, 0.6);
+            box-shadow:
+                0 12px 30px rgba(160, 140, 180, 0.25),
+                inset 0 2px 6px rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        #drawCanvas {
+            display: block;
+            background: #fffbf5;
+            border-radius: 1.2rem;
+            cursor: crosshair;
+            width: min(400px, 82vw);
+            height: min(400px, 82vw);
+            border: 2px solid rgba(200, 180, 220, 0.35);
+            touch-action: none;
+        }
+
+        .draw-actions {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .mac-btn {
+            padding: 0.6rem 1.4rem;
+            border-radius: 3rem;
+            border: none;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 5px 14px rgba(160, 140, 180, 0.2);
+        }
+        .mac-btn.save {
+            background: linear-gradient(135deg, #b8e6b8, #a8e6cf);
+            color: #3d6b4a;
+        }
+        .mac-btn.clear {
+            background: linear-gradient(135deg, #ffd6d6, #ffe0e0);
+            color: #8a5a5a;
+        }
+        .mac-btn.back {
+            background: linear-gradient(135deg, #e0d6ff, #d6e0ff);
+            color: #5a5a8a;
+        }
+
+        /* ========== 打字模式 ========== */
+        #typingOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #fffbf5;
+            z-index: 1000;
+            overflow: hidden;
+        }
+        #typingOverlay.show { display: block; }
+        #typingCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .back-hint {
+            position: fixed;
+            top: calc(12px + env(safe-area-inset-top));
+            left: 16px;
+            color: #b8a8c8;
+            font-size: 0.7rem;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            border: 1px solid rgba(200, 180, 220, 0.4);
+            pointer-events: none;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 12px rgba(180, 160, 200, 0.15);
+            max-width: 55vw;
+        }
+        .export-btn {
+            position: fixed;
+            top: calc(12px + env(safe-area-inset-top));
+            right: 16px;
+            z-index: 1001;
+            background: linear-gradient(135deg, #c8b6e2, #a8d8ea);
+            border: none;
+            border-radius: 2rem;
+            padding: 0.45rem 1rem;
+            font-size: 0.75rem;
+            color: #ffffff;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            box-shadow: 0 5px 14px rgba(160, 140, 200, 0.35);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .letter-settings-btn {
+            position: fixed;
+            top: calc(52px + env(safe-area-inset-top));
+            right: 16px;
+            z-index: 1001;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(200, 180, 220, 0.5);
+            border-radius: 2rem;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.72rem;
+            color: #8a7a9a;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 600;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 12px rgba(180, 160, 200, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .letter-settings-panel {
+            display: none;
+            position: fixed;
+            top: calc(95px + env(safe-area-inset-top));
+            right: 16px;
+            z-index: 1002;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(200, 180, 220, 0.5);
+            border-radius: 1rem;
+            padding: 0.9rem 1rem;
+            width: 220px;
+            box-shadow: 0 12px 32px rgba(160, 140, 200, 0.3);
+            backdrop-filter: blur(10px);
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+        .letter-settings-panel.show { display: flex; }
+        .letter-settings-panel label {
+            font-size: 0.68rem;
+            color: #a89ab8;
+            font-weight: 600;
+        }
+        .letter-settings-panel input {
+            width: 100%;
+            padding: 0.45rem 0.6rem;
+            border-radius: 0.7rem;
+            border: 1px solid rgba(200, 180, 220, 0.5);
+            background: #fffbf5;
+            font-size: 0.82rem;
+            color: #6a5a7a;
+            font-family: inherit;
+            outline: none;
+        }
+        .letter-settings-panel input:focus {
+            border-color: #c8b6e2;
+            box-shadow: 0 0 0 3px rgba(200, 182, 226, 0.2);
+        }
+
+        /* 手机打字模式底部输入栏 */
+        .mobile-input-bar {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 1003;
+            background: rgba(255, 255, 255, 0.95);
+            border-top: 1px solid rgba(200, 180, 220, 0.4);
+            padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom));
+            backdrop-filter: blur(10px);
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .mobile-input-bar.show { display: flex; }
+        .mobile-input-bar .row {
+            display: flex;
+            gap: 0.3rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .mobile-key {
+            min-width: 2rem;
+            height: 2.2rem;
+            padding: 0 0.4rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: #5a4a6a;
+            font-family: inherit;
+            box-shadow: 0 2px 0 rgba(160, 140, 190, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mobile-key.c0 { background: #FFB3BA; }
+        .mobile-key.c1 { background: #FFDFBA; }
+        .mobile-key.c2 { background: #FFFFBA; }
+        .mobile-key.c3 { background: #BAFFC9; }
+        .mobile-key.c4 { background: #BAE1FF; }
+        .mobile-key.c5 { background: #E0BBE4; }
+        .mobile-key.c6 { background: #FFC8DD; }
+        .mobile-key.c7 { background: #BDE0FE; }
+        .mobile-key.c8 { background: #CAFFBF; }
+        .mobile-key.c9 { background: #FFD6A5; }
+        .mobile-key.fn {
+            background: rgba(210, 200, 230, 0.6);
+            color: #7a6a9a;
+            font-size: 0.7rem;
+            min-width: 2.6rem;
+        }
+        .mobile-key:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 rgba(160, 140, 190, 0.3);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<button class="lang-toggle" id="langToggle">🌐 EN</button>
+
+<div id="keypadScreen">
+    <h1 class="keypad-title" id="titleText">✏️ 墨墨格</h1>
+    <p class="keypad-subtitle" id="subtitleText">点击任意字符键，开始作画</p>
+
+    <div class="keyboard-case">
+        <div class="keyboard-inner" id="keyboardInner"></div>
+    </div>
+
+    <button class="start-typing-btn" id="startTypingBtn" disabled>⌨️ 进入打字模式</button>
+</div>
+
+<div id="drawScreen">
+    <div class="draw-header">
+        <span id="drawHeaderLabel">正在绘制按键</span>
+        <span class="digit-tag" id="currentDigitTag">0</span>
+    </div>
+    <div class="draw-canvas-wrap">
+        <canvas id="drawCanvas" width="400" height="400"></canvas>
+    </div>
+    <div class="draw-actions">
+        <button class="mac-btn save" id="saveBtn">💾 保存并下一个</button>
+        <button class="mac-btn clear" id="clearBtn">🗑️ 清空</button>
+        <button class="mac-btn back" id="backBtn">← 返回键盘</button>
+    </div>
+</div>
+
+<div id="typingOverlay">
+    <canvas id="typingCanvas"></canvas>
+    <div class="back-hint" id="backHint">Esc 退出 · 空格空一格 · 回车换行</div>
+    <button class="export-btn" id="exportBtn">📷 导出图片</button>
+    <button class="letter-settings-btn" id="letterSettingsBtn">✉️ 信纸设置</button>
+    <div class="letter-settings-panel" id="letterSettingsPanel">
+        <div>
+            <label id="titleLabel">信纸标题</label>
+            <input type="text" id="letterTitleInput" placeholder="MomoGrid" maxlength="24" value="MomoGrid">
+        </div>
+        <div>
+            <label id="senderLabel">寄信人</label>
+            <input type="text" id="senderInput" placeholder="—" maxlength="20" value="">
+        </div>
+    </div>
+    <div class="mobile-input-bar" id="mobileInputBar">
+        <div class="row" id="mobileKeyRow1"></div>
+        <div class="row" id="mobileKeyRow2"></div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        const I18N = {
+            zh: {
+                pageTitle: 'MomoGrid · 墨墨格',
+                title: '✏️ 墨墨格',
+                subtitle: '点击任意字符键，开始作画',
+                enterTyping: '⌨️ 进入打字模式',
+                drawHeader: '正在绘制按键',
+                saveNext: '💾 保存并下一个',
+                clear: '🗑️ 清空',
+                back: '← 返回键盘',
+                backHint: 'Esc 退出 · 空格空一格 · 回车换行',
+                langBtn: '🌐 EN',
+                exportBtn: '📷 导出图片',
+                letterSettingsBtn: '✉️ 信纸设置',
+                titleLabel: '信纸标题',
+                senderLabel: '寄信人',
+                titlePlaceholder: 'MomoGrid',
+                senderPlaceholder: '你的名字',
+                spaceKey: '空格',
+                enterKey: '回车',
+                backKey: '退格'
+            },
+            en: {
+                pageTitle: 'MomoGrid · Draw Your Keyboard',
+                title: '✏️ MomoGrid',
+                subtitle: 'Click any key to start drawing',
+                enterTyping: '⌨️ Enter Typing Mode',
+                drawHeader: 'Drawing key',
+                saveNext: '💾 Save & Next',
+                clear: '🗑️ Clear',
+                back: '← Back to Keyboard',
+                backHint: 'Esc exit · Space = blank · Enter = new line',
+                langBtn: '🌐 中文',
+                exportBtn: '📷 Export Image',
+                letterSettingsBtn: '✉️ Letter Settings',
+                titleLabel: 'Letter Title',
+                senderLabel: 'Sender',
+                titlePlaceholder: 'MomoGrid',
+                senderPlaceholder: 'Your name',
+                spaceKey: 'Space',
+                enterKey: 'Enter',
+                backKey: 'Del'
+            }
+        };
+
+        let currentLang = 'zh';
+        let langBtn, titleText, subtitleText, startTypingBtn, drawHeaderLabel,
+            saveBtn, clearBtn, backBtn, backHint, exportBtn,
+            letterSettingsBtn, letterSettingsPanel, titleLabel, senderLabel,
+            letterTitleInput, senderInput, mobileInputBar, mobileKeyRow1, mobileKeyRow2;
+
+        const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+        function applyLanguage(lang) {
+            currentLang = lang;
+            const t = I18N[lang];
+            document.title = t.pageTitle;
+            if (titleText) titleText.textContent = t.title;
+            if (subtitleText) subtitleText.textContent = t.subtitle;
+            if (startTypingBtn) startTypingBtn.textContent = t.enterTyping;
+            if (drawHeaderLabel) drawHeaderLabel.textContent = t.drawHeader;
+            if (saveBtn) saveBtn.textContent = t.saveNext;
+            if (clearBtn) clearBtn.textContent = t.clear;
+            if (backBtn) backBtn.textContent = t.back;
+            if (backHint) backHint.textContent = t.backHint;
+            if (langBtn) langBtn.textContent = t.langBtn;
+            if (exportBtn) exportBtn.textContent = t.exportBtn;
+            if (letterSettingsBtn) letterSettingsBtn.textContent = t.letterSettingsBtn;
+            if (titleLabel) titleLabel.textContent = t.titleLabel;
+            if (senderLabel) senderLabel.textContent = t.senderLabel;
+            if (letterTitleInput) letterTitleInput.placeholder = t.titlePlaceholder;
+            if (senderInput) senderInput.placeholder = t.senderPlaceholder;
+            buildMobileInputBar();
+        }
+
+        const KEYBOARD_LAYOUT = [
+            [
+                { type: 'char', value: '1' }, { type: 'char', value: '2' }, { type: 'char', value: '3' },
+                { type: 'char', value: '4' }, { type: 'char', value: '5' }, { type: 'char', value: '6' },
+                { type: 'char', value: '7' }, { type: 'char', value: '8' }, { type: 'char', value: '9' },
+                { type: 'char', value: '0' }, { type: 'char', value: '-' }, { type: 'char', value: '=' },
+                { type: 'fn', value: '⌫', widthClass: 'w-back' }
+            ],
+            [
+                { type: 'fn', value: 'Tab', widthClass: 'w-tab' },
+                { type: 'char', value: 'q' }, { type: 'char', value: 'w' }, { type: 'char', value: 'e' },
+                { type: 'char', value: 'r' }, { type: 'char', value: 't' }, { type: 'char', value: 'y' },
+                { type: 'char', value: 'u' }, { type: 'char', value: 'i' }, { type: 'char', value: 'o' },
+                { type: 'char', value: 'p' }, { type: 'char', value: '[' }, { type: 'char', value: ']' }
+            ],
+            [
+                { type: 'fn', value: 'Caps', widthClass: 'w-caps' },
+                { type: 'char', value: 'a' }, { type: 'char', value: 's' }, { type: 'char', value: 'd' },
+                { type: 'char', value: 'f' }, { type: 'char', value: 'g' }, { type: 'char', value: 'h' },
+                { type: 'char', value: 'j' }, { type: 'char', value: 'k' }, { type: 'char', value: 'l' },
+                { type: 'char', value: ';' }, { type: 'char', value: "'" },
+                { type: 'fn', value: 'Enter', widthClass: 'w-enter' }
+            ],
+            [
+                { type: 'fn', value: 'Shift', widthClass: 'w-shift-l' },
+                { type: 'char', value: 'z' }, { type: 'char', value: 'x' }, { type: 'char', value: 'c' },
+                { type: 'char', value: 'v' }, { type: 'char', value: 'b' }, { type: 'char', value: 'n' },
+                { type: 'char', value: 'm' }, { type: 'char', value: ',' }, { type: 'char', value: '.' },
+                { type: 'char', value: '/' },
+                { type: 'fn', value: 'Shift', widthClass: 'w-shift-r' }
+            ],
+            [
+                { type: 'fn', value: 'Ctrl', widthClass: 'w-ctrl' },
+                { type: 'fn', value: 'Alt', widthClass: 'w-ctrl' },
+                { type: 'fn', value: 'Space', widthClass: 'w-space' },
+                { type: 'fn', value: 'Alt', widthClass: 'w-ctrl' },
+                { type: 'fn', value: 'Ctrl', widthClass: 'w-ctrl' }
+            ]
+        ];
+
+        const ALL_CHAR_KEYS = [];
+        KEYBOARD_LAYOUT.forEach(row => {
+            row.forEach(item => {
+                if (item.type === 'char') ALL_CHAR_KEYS.push(item.value);
+            });
+        });
+
+        const keySnapshots = {};
+        let currentKey = null;
+        let savedKeys = new Set();
+
+        const keypadScreen = document.getElementById('keypadScreen');
+        const keyboardInner = document.getElementById('keyboardInner');
+        const drawScreen = document.getElementById('drawScreen');
+        const currentDigitTag = document.getElementById('currentDigitTag');
+        const drawCanvas = document.getElementById('drawCanvas');
+        const ctx = drawCanvas.getContext('2d');
+        const overlay = document.getElementById('typingOverlay');
+        const typingCanvas = document.getElementById('typingCanvas');
+        const tctx = typingCanvas.getContext('2d');
+
+        const W = 400, H = 400;
+        drawCanvas.width = W;
+        drawCanvas.height = H;
+
+        const STROKE_STYLE = '#7a6a8a';
+        const LINE_WIDTH = 10;
+
+        function initRefs() {
+            langBtn = document.getElementById('langToggle');
+            titleText = document.getElementById('titleText');
+            subtitleText = document.getElementById('subtitleText');
+            startTypingBtn = document.getElementById('startTypingBtn');
+            drawHeaderLabel = document.getElementById('drawHeaderLabel');
+            saveBtn = document.getElementById('saveBtn');
+            clearBtn = document.getElementById('clearBtn');
+            backBtn = document.getElementById('backBtn');
+            backHint = document.getElementById('backHint');
+            exportBtn = document.getElementById('exportBtn');
+            letterSettingsBtn = document.getElementById('letterSettingsBtn');
+            letterSettingsPanel = document.getElementById('letterSettingsPanel');
+            titleLabel = document.getElementById('titleLabel');
+            senderLabel = document.getElementById('senderLabel');
+            letterTitleInput = document.getElementById('letterTitleInput');
+            senderInput = document.getElementById('senderInput');
+            mobileInputBar = document.getElementById('mobileInputBar');
+            mobileKeyRow1 = document.getElementById('mobileKeyRow1');
+            mobileKeyRow2 = document.getElementById('mobileKeyRow2');
+        }
+
+        function buildKeyboard() {
+            keyboardInner.innerHTML = '';
+            let colorIdx = 0;
+
+            KEYBOARD_LAYOUT.forEach((rowData, rowIndex) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = `key-row row-${rowIndex + 1}`;
+
+                rowData.forEach(item => {
+                    if (item.type === 'char') {
+                        const btn = document.createElement('button');
+                        btn.className = `key-btn c${colorIdx % 10}`;
+                        btn.dataset.key = item.value;
+                        btn.innerHTML = `${item.value}<span class="check">✓</span>`;
+                        if (savedKeys.has(item.value)) btn.classList.add('saved');
+                        btn.addEventListener('click', () => openDrawScreen(item.value));
+                        rowDiv.appendChild(btn);
+                        colorIdx++;
+                    } else {
+                        const fnDiv = document.createElement('div');
+                        fnDiv.className = `key-fn ${item.widthClass || ''}`;
+                        fnDiv.textContent = item.value;
+                        rowDiv.appendChild(fnDiv);
+                    }
+                });
+
+                keyboardInner.appendChild(rowDiv);
+            });
+
+            updateStartBtn();
+        }
+
+        function updateStartBtn() {
+            if (startTypingBtn) startTypingBtn.disabled = savedKeys.size === 0;
+        }
+
+        function openDrawScreen(key) {
+            currentKey = key;
+            currentDigitTag.textContent = key;
+            keypadScreen.classList.add('hidden');
+            drawScreen.classList.add('show');
+
+            if (keySnapshots[currentKey]) {
+                ctx.putImageData(keySnapshots[currentKey], 0, 0);
+            } else {
+                clearCanvasToBackground();
+            }
+        }
+
+        function backToKeypad() {
+            drawScreen.classList.remove('show');
+            keypadScreen.classList.remove('hidden');
+            buildKeyboard();
+            currentKey = null;
+        }
+
+        function clearCanvasToBackground() {
+            ctx.fillStyle = '#fffbf5';
+            ctx.fillRect(0, 0, W, H);
+        }
+
+        let isDrawing = false;
+        let lastX = 0, lastY = 0;
+
+        function getCanvasCoordinates(e) {
+            const rect = drawCanvas.getBoundingClientRect();
+            const scaleX = drawCanvas.width / rect.width;
+            const scaleY = drawCanvas.height / rect.height;
+            let clientX, clientY;
+            if (e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            const x = (clientX - rect.left) * scaleX;
+            const y = (clientY - rect.top) * scaleY;
+            return { x: Math.min(W, Math.max(0, x)), y: Math.min(H, Math.max(0, y)) };
+        }
+
+        function startDraw(e) {
+            e.preventDefault();
+            isDrawing = true;
+            const { x, y } = getCanvasCoordinates(e);
+            lastX = x; lastY = y;
+            ctx.beginPath();
+            ctx.fillStyle = STROKE_STYLE;
+            ctx.arc(x, y, LINE_WIDTH / 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = STROKE_STYLE;
+            ctx.lineWidth = LINE_WIDTH;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+        }
+
+        function drawMove(e) {
+            if (!isDrawing) return;
+            e.preventDefault();
+            const { x, y } = getCanvasCoordinates(e);
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = STROKE_STYLE;
+            ctx.lineWidth = LINE_WIDTH;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            lastX = x; lastY = y;
+        }
+
+        function stopDraw() { isDrawing = false; }
+
+        drawCanvas.addEventListener('mousedown', startDraw);
+        drawCanvas.addEventListener('mousemove', drawMove);
+        drawCanvas.addEventListener('mouseup', stopDraw);
+        drawCanvas.addEventListener('mouseleave', stopDraw);
+        drawCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); startDraw(e); }, { passive: false });
+        drawCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); drawMove(e); }, { passive: false });
+        drawCanvas.addEventListener('touchend', (e) => { e.preventDefault(); stopDraw(); }, { passive: false });
+
+        function bindSave() {
+            saveBtn.addEventListener('click', () => {
+                if (currentKey === null) return;
+                const imageData = ctx.getImageData(0, 0, W, H);
+                keySnapshots[currentKey] = imageData;
+                savedKeys.add(currentKey);
+
+                const nextKey = ALL_CHAR_KEYS.find(k => !savedKeys.has(k));
+
+                if (nextKey !== undefined) {
+                    currentKey = nextKey;
+                    currentDigitTag.textContent = currentKey;
+                    clearCanvasToBackground();
+                    if (keySnapshots[currentKey]) {
+                        ctx.putImageData(keySnapshots[currentKey], 0, 0);
+                    }
+                    saveBtn.style.background = 'linear-gradient(135deg, #a8e6cf, #b8e6b8)';
+                    setTimeout(() => { saveBtn.style.background = ''; }, 300);
+                } else {
+                    backToKeypad();
+                }
+            });
+
+            clearBtn.addEventListener('click', () => {
+                clearCanvasToBackground();
+                clearBtn.style.background = 'linear-gradient(135deg, #ffb3b3, #ffd6d6)';
+                setTimeout(() => { clearBtn.style.background = ''; }, 200);
+            });
+
+            backBtn.addEventListener('click', backToKeypad);
+        }
+
+        // ========== 打字模式 ==========
+        let typingMode = false;
+        const CELL_SIZE = 64;
+        const CELL_GAP = 6;
+        const MARGIN = 32;
+        let cursorCol = 0, cursorRow = 0;
+        let typedData = [];
+        let tW = 0, tH = 0;
+        let tmpCanvas = null;
+
+        function getTmpCanvas() {
+            if (!tmpCanvas) tmpCanvas = document.createElement('canvas');
+            tmpCanvas.width = W;
+            tmpCanvas.height = H;
+            return tmpCanvas;
+        }
+
+        function getMaxCols() {
+            // 手机端格子小一点，一行能放更多
+            const cell = isMobile ? 44 : 64;
+            const gap = isMobile ? 5 : 6;
+            const margin = isMobile ? 16 : 32;
+            return Math.max(1, Math.floor((tW - margin * 2) / (cell + gap)));
+        }
+
+        function getCellParams() {
+            if (isMobile) {
+                return { cell: 44, gap: 5, margin: 16 };
+            }
+            return { cell: 64, gap: 6, margin: 32 };
+        }
+
+        function getCellPos(col, row) {
+            const { cell, gap, margin } = getCellParams();
+            return {
+                x: margin + col * (cell + gap),
+                y: margin + row * (cell + gap)
+            };
+        }
+
+        function initTypingCanvas() {
+            tW = window.innerWidth;
+            tH = window.innerHeight;
+            typingCanvas.width = tW;
+            typingCanvas.height = tH;
+            cursorCol = 0;
+            cursorRow = 0;
+            typedData = [];
+            renderTypingCanvas();
+        }
+
+        function renderTypingCanvas() {
+            const { cell, gap, margin } = getCellParams();
+            tctx.fillStyle = '#fffbf5';
+            tctx.fillRect(0, 0, tW, tH);
+
+            const maxCols = getMaxCols();
+            const totalRows = Math.max(cursorRow + 1, Math.ceil(typedData.length / maxCols));
+
+            for (let row = 0; row < totalRows; row++) {
+                for (let col = 0; col < maxCols; col++) {
+                    const idx = row * maxCols + col;
+                    const pos = getCellPos(col, row);
+                    if (pos.y + cell > tH) break;
+
+                    tctx.strokeStyle = '#e0d6f0';
+                    tctx.lineWidth = 1.5;
+                    tctx.setLineDash([5, 5]);
+                    tctx.strokeRect(pos.x, pos.y, cell, cell);
+                    tctx.setLineDash([]);
+
+                    const key = typedData[idx];
+                    if (key !== undefined && key !== null) {
+                        const snap = keySnapshots[key];
+                        if (snap) {
+                            const tmp = getTmpCanvas();
+                            const tcx = tmp.getContext('2d');
+                            tcx.putImageData(snap, 0, 0);
+                            tctx.drawImage(tmp, pos.x, pos.y, cell, cell);
+                        }
+                    }
+                }
+            }
+
+            const pos = getCellPos(cursorCol, cursorRow);
+            if (pos.y + cell <= tH) {
+                tctx.strokeStyle = '#c8b6e2';
+                tctx.lineWidth = 3;
+                tctx.setLineDash([]);
+                tctx.strokeRect(pos.x + 1.5, pos.y + 1.5, cell - 3, cell - 3);
+            }
+        }
+
+        function enterTypingMode() {
+            if (savedKeys.size === 0) return;
+            typingMode = true;
+            overlay.classList.add('show');
+            initTypingCanvas();
+            if (isMobile) {
+                buildMobileInputBar();
+                mobileInputBar.classList.add('show');
+                // 手机端画布底部留出输入栏高度
+                typingCanvas.style.height = `calc(100% - 120px)`;
+                tH = window.innerHeight - 120;
+                typingCanvas.height = tH;
+                renderTypingCanvas();
+            }
+        }
+
+        function exitTypingMode() {
+            typingMode = false;
+            overlay.classList.remove('show');
+            letterSettingsPanel.classList.remove('show');
+            mobileInputBar.classList.remove('show');
+            typingCanvas.style.height = '100%';
+            buildKeyboard();
+        }
+
+        // 手机端虚拟输入栏
+        function buildMobileInputBar() {
+            if (!mobileKeyRow1 || !mobileKeyRow2) return;
+            mobileKeyRow1.innerHTML = '';
+            mobileKeyRow2.innerHTML = '';
+
+            // 第一行：已保存的字符键（最多显示常用的）
+            const saved = Array.from(savedKeys).sort();
+            saved.forEach((key, i) => {
+                const btn = document.createElement('button');
+                btn.className = `mobile-key c${i % 10}`;
+                btn.textContent = key;
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    handleVirtualKey(key);
+                });
+                mobileKeyRow1.appendChild(btn);
+            });
+
+            // 第二行：空格、回车、退格
+            const t = I18N[currentLang];
+            const spaceBtn = document.createElement('button');
+            spaceBtn.className = 'mobile-key fn';
+            spaceBtn.textContent = t.spaceKey;
+            spaceBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                handleVirtualKey(' ');
+            });
+            mobileKeyRow2.appendChild(spaceBtn);
+
+            const enterBtn = document.createElement('button');
+            enterBtn.className = 'mobile-key fn';
+            enterBtn.textContent = t.enterKey;
+            enterBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                handleVirtualKey('Enter');
+            });
+            mobileKeyRow2.appendChild(enterBtn);
+
+            const backBtnM = document.createElement('button');
+            backBtnM.className = 'mobile-key fn';
+            backBtnM.textContent = t.backKey;
+            backBtnM.addEventListener('click', (e) => {
+                e.preventDefault();
+                handleVirtualKey('Backspace');
+            });
+            mobileKeyRow2.appendChild(backBtnM);
+        }
+
+        // 统一的按键处理（物理键盘和虚拟键盘共用）
+        function handleVirtualKey(key) {
+            if (!typingMode) return;
+            const maxCols = getMaxCols();
+
+            if (key.length === 1 && keySnapshots[key]) {
+                const idx = cursorRow * maxCols + cursorCol;
+                typedData[idx] = key;
+                cursorCol++;
+                if (cursorCol >= maxCols) { cursorCol = 0; cursorRow++; }
+                renderTypingCanvas();
+                return;
+            }
+
+            if (key === ' ') {
+                const idx = cursorRow * maxCols + cursorCol;
+                typedData[idx] = null;
+                cursorCol++;
+                if (cursorCol >= maxCols) { cursorCol = 0; cursorRow++; }
+                renderTypingCanvas();
+                return;
+            }
+
+            if (key === 'Enter') {
+                for (let c = cursorCol; c < maxCols; c++) {
+                    const idx = cursorRow * maxCols + c;
+                    if (typedData[idx] === undefined) typedData[idx] = null;
+                }
+                cursorCol = 0;
+                cursorRow++;
+                const needed = (cursorRow + 1) * maxCols;
+                while (typedData.length < needed) typedData.push(null);
+                renderTypingCanvas();
+                return;
+            }
+
+            if (key === 'Backspace') {
+                if (cursorCol > 0) cursorCol--;
+                else if (cursorRow > 0) { cursorRow--; cursorCol = maxCols - 1; }
+                else return;
+                const idx = cursorRow * maxCols + cursorCol;
+                typedData[idx] = null;
+                renderTypingCanvas();
+                return;
+            }
+        }
+
+        function handleTypingKey(e) {
+            if (!typingMode) return;
+
+            const active = document.activeElement;
+            if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                exitTypingMode();
+                return;
+            }
+
+            const maxCols = getMaxCols();
+            const key = e.key;
+
+            if (key.length === 1 && keySnapshots[key]) {
+                e.preventDefault();
+                handleVirtualKey(key);
+                return;
+            }
+
+            if (key === ' ') {
+                e.preventDefault();
+                handleVirtualKey(' ');
+                return;
+            }
+
+            if (key === 'Enter') {
+                e.preventDefault();
+                handleVirtualKey('Enter');
+                return;
+            }
+
+            if (key === 'Backspace') {
+                e.preventDefault();
+                handleVirtualKey('Backspace');
+                return;
+            }
+
+            if (key === 'ArrowLeft') {
+                e.preventDefault();
+                if (cursorCol > 0) cursorCol--;
+                else if (cursorRow > 0) { cursorRow--; cursorCol = maxCols - 1; }
+                renderTypingCanvas();
+                return;
+            }
+            if (key === 'ArrowRight') {
+                e.preventDefault();
+                const maxIdx = Math.max(typedData.length, (cursorRow + 1) * maxCols) - 1;
+                const curIdx = cursorRow * maxCols + cursorCol;
+                if (curIdx < maxIdx) {
+                    cursorCol++;
+                    if (cursorCol >= maxCols) { cursorCol = 0; cursorRow++; }
+                }
+                renderTypingCanvas();
+                return;
+            }
+            if (key === 'ArrowUp') {
+                e.preventDefault();
+                if (cursorRow > 0) cursorRow--;
+                renderTypingCanvas();
+                return;
+            }
+            if (key === 'ArrowDown') {
+                e.preventDefault();
+                cursorRow++;
+                renderTypingCanvas();
+                return;
+            }
+        }
+
+        // ========== 导出为手写信图片 ==========
+        function exportAsLetter() {
+            if (typedData.length === 0 || typedData.every(d => d === null || d === undefined)) {
+                return;
+            }
+
+            const maxCols = getMaxCols();
+            let lastUsedRow = 0;
+            for (let i = 0; i < typedData.length; i++) {
+                if (typedData[i] !== null && typedData[i] !== undefined) {
+                    lastUsedRow = Math.floor(i / maxCols);
+                }
+            }
+            const rows = lastUsedRow + 1;
+
+            const PAD_X = 60;
+            const PAD_TOP = 100;
+            const PAD_BOTTOM = 80;
+            const TITLE_H = 44;
+            const GAP = 6;
+            const CELL = 72;
+            const COLS = Math.min(maxCols, Math.floor((tW - PAD_X * 2) / (CELL + GAP)));
+
+            const letterW = PAD_X * 2 + COLS * (CELL + GAP) - GAP;
+            const letterH = PAD_TOP + TITLE_H + rows * (CELL + GAP) - GAP + PAD_BOTTOM;
+
+            const letterCanvas = document.createElement('canvas');
+            letterCanvas.width = letterW;
+            letterCanvas.height = letterH;
+            const lctx = letterCanvas.getContext('2d');
+
+            lctx.fillStyle = '#fdf8ee';
+            lctx.fillRect(0, 0, letterW, letterH);
+
+            lctx.strokeStyle = '#e8e0d0';
+            lctx.lineWidth = 1;
+            for (let y = PAD_TOP + TITLE_H + CELL / 2; y < letterH - PAD_BOTTOM; y += CELL + GAP) {
+                lctx.beginPath();
+                lctx.moveTo(PAD_X - 20, y);
+                lctx.lineTo(letterW - PAD_X + 20, y);
+                lctx.globalAlpha = 0.35;
+                lctx.stroke();
+                lctx.globalAlpha = 1;
+            }
+
+            const customTitle = (letterTitleInput && letterTitleInput.value.trim()) || 'MomoGrid';
+            lctx.fillStyle = '#8a7a9a';
+            lctx.font = 'italic 28px Georgia, "Times New Roman", serif';
+            lctx.textAlign = 'center';
+            lctx.textBaseline = 'middle';
+            lctx.fillText(customTitle, letterW / 2, PAD_TOP / 2 + 8);
+
+            lctx.strokeStyle = '#d0c4e0';
+            lctx.lineWidth = 1.5;
+            lctx.beginPath();
+            lctx.moveTo(letterW / 2 - 60, PAD_TOP / 2 + 32);
+            lctx.lineTo(letterW / 2 + 60, PAD_TOP / 2 + 32);
+            lctx.stroke();
+            lctx.fillStyle = '#c8b6e2';
+            lctx.beginPath();
+            lctx.moveTo(letterW / 2, PAD_TOP / 2 + 28);
+            lctx.lineTo(letterW / 2 + 4, PAD_TOP / 2 + 32);
+            lctx.lineTo(letterW / 2, PAD_TOP / 2 + 36);
+            lctx.lineTo(letterW / 2 - 4, PAD_TOP / 2 + 32);
+            lctx.closePath();
+            lctx.fill();
+
+            const startX = PAD_X;
+            const startY = PAD_TOP + TITLE_H;
+
+            for (let row = 0; row < rows; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const idx = row * maxCols + col;
+                    if (idx >= typedData.length) continue;
+                    const key = typedData[idx];
+                    if (key === null || key === undefined) continue;
+
+                    const x = startX + col * (CELL + GAP);
+                    const y = startY + row * (CELL + GAP);
+
+                    lctx.strokeStyle = '#e0d6f0';
+                    lctx.lineWidth = 1.2;
+                    lctx.setLineDash([4, 4]);
+                    lctx.strokeRect(x, y, CELL, CELL);
+                    lctx.setLineDash([]);
+
+                    const snap = keySnapshots[key];
+                    if (snap) {
+                        const tmp = document.createElement('canvas');
+                        tmp.width = W;
+                        tmp.height = H;
+                        const tcx = tmp.getContext('2d');
+                        tcx.putImageData(snap, 0, 0);
+                        lctx.drawImage(tmp, x, y, CELL, CELL);
+                    }
+                }
+            }
+
+            const customSender = (senderInput && senderInput.value.trim()) || '';
+            lctx.fillStyle = '#b8a8c8';
+            lctx.font = 'italic 16px Georgia, "Times New Roman", serif';
+            lctx.textAlign = 'right';
+            if (customSender) {
+                lctx.fillText(`— ${customSender} —`, letterW - PAD_X, letterH - PAD_BOTTOM / 2);
+            } else {
+                lctx.fillText('— made with MomoGrid —', letterW - PAD_X, letterH - PAD_BOTTOM / 2);
+            }
+
+            // 手机端：用预览层让用户长按保存
+            if (isMobile) {
+                const preview = document.createElement('div');
+                preview.style.cssText = `
+                    position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,0.85);
+                    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1rem;
+                `;
+                const img = document.createElement('img');
+                img.src = letterCanvas.toDataURL('image/png');
+                img.style.cssText = 'max-width:92vw;max-height:75vh;border-radius:1rem;box-shadow:0 12px 40px rgba(0,0,0,0.5);';
+                img.alt = 'MomoGrid Letter';
+                const hint = document.createElement('div');
+                hint.textContent = currentLang === 'zh' ? '长按图片保存到相册' : 'Long press image to save';
+                hint.style.cssText = 'color:#fff;font-size:0.85rem;';
+                const closeBtn = document.createElement('button');
+                closeBtn.textContent = currentLang === 'zh' ? '关闭' : 'Close';
+                closeBtn.style.cssText = 'padding:0.6rem 2rem;border-radius:2rem;border:none;background:#c8b6e2;color:#fff;font-size:0.9rem;font-weight:600;';
+                closeBtn.addEventListener('click', () => preview.remove());
+                preview.appendChild(img);
+                preview.appendChild(hint);
+                preview.appendChild(closeBtn);
+                document.body.appendChild(preview);
+            } else {
+                const link = document.createElement('a');
+                const now = new Date();
+                const ts = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+                link.download = `MomoGrid_letter_${ts}.png`;
+                link.href = letterCanvas.toDataURL('image/png');
+                link.click();
+            }
+
+            exportBtn.style.background = 'linear-gradient(135deg, #a8e6cf, #b8e6b8)';
+            setTimeout(() => {
+                exportBtn.style.background = '';
+            }, 400);
+        }
+
+        function bindGlobal() {
+            startTypingBtn.addEventListener('click', enterTypingMode);
+            exportBtn.addEventListener('click', exportAsLetter);
+
+            letterSettingsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                letterSettingsPanel.classList.toggle('show');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (letterSettingsPanel.classList.contains('show') &&
+                    !letterSettingsPanel.contains(e.target) &&
+                    e.target !== letterSettingsBtn) {
+                    letterSettingsPanel.classList.remove('show');
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.altKey || e.metaKey) return;
+                if (typingMode) {
+                    handleTypingKey(e);
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (typingMode) {
+                    if (isMobile) {
+                        typingCanvas.style.height = `calc(100% - 120px)`;
+                        tH = window.innerHeight - 120;
+                        typingCanvas.width = window.innerWidth;
+                        typingCanvas.height = tH;
+                        tW = window.innerWidth;
+                        renderTypingCanvas();
+                    } else {
+                        initTypingCanvas();
+                    }
+                }
+            });
+
+            typingCanvas.addEventListener('mousedown', (e) => e.preventDefault());
+
+            langBtn.addEventListener('click', () => {
+                const next = currentLang === 'zh' ? 'en' : 'zh';
+                applyLanguage(next);
+            });
+        }
+
+        function init() {
+            initRefs();
+            applyLanguage(currentLang);
+            buildKeyboard();
+            bindSave();
+            bindGlobal();
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
