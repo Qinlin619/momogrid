@@ -26,6 +26,7 @@
             touch-action: manipulation;
         }
 
+        /* 全局语言按钮（开场和画布界面显示，打字模式隐藏） */
         .lang-toggle {
             position: fixed;
             top: calc(12px + env(safe-area-inset-top));
@@ -45,7 +46,9 @@
             display: flex;
             align-items: center;
             gap: 0.3rem;
+            transition: opacity 0.2s;
         }
+        .lang-toggle.hide { opacity: 0; pointer-events: none; }
 
         #keypadScreen {
             display: flex;
@@ -327,6 +330,7 @@
             color: #5a5a8a;
         }
 
+        /* ========== 打字模式 ========== */
         #typingOverlay {
             display: none;
             position: fixed;
@@ -334,75 +338,85 @@
             background: #fffbf5;
             z-index: 1000;
             overflow: hidden;
+            flex-direction: column;
         }
-        #typingOverlay.show { display: block; }
+        #typingOverlay.show { display: flex; }
+
+        /* 顶部 bar */
+        .typing-topbar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: calc(10px + env(safe-area-inset-top)) 14px 10px 14px;
+            background: rgba(255, 255, 255, 0.92);
+            border-bottom: 1px solid rgba(200, 180, 220, 0.35);
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+            z-index: 1001;
+            flex-wrap: wrap;
+        }
+        .typing-topbar .hint {
+            flex: 1;
+            color: #b8a8c8;
+            font-size: 0.72rem;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+        .typing-topbar .bar-btn {
+            flex-shrink: 0;
+            border-radius: 2rem;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.72rem;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            border: none;
+            white-space: nowrap;
+        }
+        .typing-topbar .bar-btn.export {
+            background: linear-gradient(135deg, #c8b6e2, #a8d8ea);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(160, 140, 200, 0.3);
+        }
+        .typing-topbar .bar-btn.settings {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(200, 180, 220, 0.5);
+            color: #8a7a9a;
+            box-shadow: 0 3px 8px rgba(180, 160, 200, 0.15);
+        }
+        .typing-topbar .bar-btn.lang {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(200, 180, 220, 0.5);
+            color: #8a7a9a;
+            box-shadow: 0 3px 8px rgba(180, 160, 200, 0.15);
+        }
+
+        .typing-canvas-wrap {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            min-height: 0;
+        }
         #typingCanvas {
             display: block;
             width: 100%;
             height: 100%;
             touch-action: none;
         }
-        .back-hint {
-            position: fixed;
-            top: calc(12px + env(safe-area-inset-top));
-            left: 16px;
-            color: #b8a8c8;
-            font-size: 0.7rem;
-            background: rgba(255, 255, 255, 0.85);
-            padding: 0.3rem 0.8rem;
-            border-radius: 2rem;
-            border: 1px solid rgba(200, 180, 220, 0.4);
-            pointer-events: none;
-            backdrop-filter: blur(6px);
-            box-shadow: 0 4px 12px rgba(180, 160, 200, 0.15);
-            max-width: 55vw;
-        }
-        .export-btn {
-            position: fixed;
-            top: calc(12px + env(safe-area-inset-top));
-            right: 16px;
-            z-index: 1001;
-            background: linear-gradient(135deg, #c8b6e2, #a8d8ea);
-            border: none;
-            border-radius: 2rem;
-            padding: 0.45rem 1rem;
-            font-size: 0.75rem;
-            color: #ffffff;
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-            box-shadow: 0 5px 14px rgba(160, 140, 200, 0.35);
-            display: flex;
-            align-items: center;
-            gap: 0.3rem;
-        }
-        .letter-settings-btn {
-            position: fixed;
-            top: calc(52px + env(safe-area-inset-top));
-            right: 16px;
-            z-index: 1001;
-            background: rgba(255, 255, 255, 0.85);
-            border: 1px solid rgba(200, 180, 220, 0.5);
-            border-radius: 2rem;
-            padding: 0.4rem 0.9rem;
-            font-size: 0.72rem;
-            color: #8a7a9a;
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-            backdrop-filter: blur(6px);
-            box-shadow: 0 4px 12px rgba(180, 160, 200, 0.2);
-            display: flex;
-            align-items: center;
-            gap: 0.3rem;
-        }
+
         .letter-settings-panel {
             display: none;
             position: fixed;
-            top: calc(95px + env(safe-area-inset-top));
-            right: 16px;
+            top: calc(64px + env(safe-area-inset-top));
+            right: 14px;
             z-index: 1002;
-            background: rgba(255, 255, 255, 0.96);
+            background: rgba(255, 255, 255, 0.97);
             border: 1px solid rgba(200, 180, 220, 0.5);
             border-radius: 1rem;
             padding: 0.9rem 1rem;
@@ -434,13 +448,10 @@
             box-shadow: 0 0 0 3px rgba(200, 182, 226, 0.2);
         }
 
+        /* 虚拟输入栏（所有设备显示） */
         .mobile-input-bar {
-            display: none;
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            z-index: 1003;
+            display: flex;
+            flex-shrink: 0;
             background: rgba(255, 255, 255, 0.95);
             border-top: 1px solid rgba(200, 180, 220, 0.4);
             padding: 0.5rem 0.6rem calc(0.5rem + env(safe-area-inset-bottom));
@@ -448,7 +459,6 @@
             flex-direction: column;
             gap: 0.4rem;
         }
-        .mobile-input-bar.show { display: flex; }
         .mobile-input-bar .row {
             display: flex;
             gap: 0.3rem;
@@ -492,6 +502,51 @@
             box-shadow: 0 1px 0 rgba(160, 140, 190, 0.3);
         }
 
+        /* 手机横屏适配 */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .typing-topbar {
+                padding: calc(4px + env(safe-area-inset-top)) 10px 4px 10px;
+                gap: 0.3rem;
+            }
+            .typing-topbar .hint {
+                font-size: 0.62rem;
+            }
+            .typing-topbar .bar-btn {
+                padding: 0.25rem 0.7rem;
+                font-size: 0.65rem;
+            }
+            .mobile-input-bar {
+                padding: 0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom));
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.25rem;
+            }
+            .mobile-input-bar .row {
+                gap: 0.2rem;
+            }
+            .mobile-key {
+                height: 1.8rem;
+                min-width: 1.6rem;
+                font-size: 0.7rem;
+                padding: 0 0.25rem;
+            }
+            .mobile-key.fn {
+                font-size: 0.6rem;
+                min-width: 2rem;
+            }
+            .letter-settings-panel {
+                top: calc(44px + env(safe-area-inset-top));
+                width: 200px;
+                padding: 0.6rem 0.8rem;
+                gap: 0.4rem;
+            }
+            .letter-settings-panel input {
+                padding: 0.3rem 0.5rem;
+                font-size: 0.75rem;
+            }
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
@@ -529,10 +584,19 @@
 </div>
 
 <div id="typingOverlay">
-    <canvas id="typingCanvas"></canvas>
-    <div class="back-hint" id="backHint">Esc 退出 · 空格空一格 · 回车换行</div>
-    <button class="export-btn" id="exportBtn">📷 导出图片</button>
-    <button class="letter-settings-btn" id="letterSettingsBtn">✉️ 信纸设置</button>
+    <div class="typing-topbar">
+        <div class="hint" id="backHint">Esc 退出 · 空格空一格 · 回车换行</div>
+        <button class="bar-btn lang" id="typingLangBtn">🌐 EN</button>
+        <button class="bar-btn settings" id="letterSettingsBtn">✉️ 信纸设置</button>
+        <button class="bar-btn export" id="exportBtn">📷 导出图片</button>
+    </div>
+    <div class="typing-canvas-wrap">
+        <canvas id="typingCanvas"></canvas>
+    </div>
+    <div class="mobile-input-bar" id="mobileInputBar">
+        <div class="row" id="mobileKeyRow1"></div>
+        <div class="row" id="mobileKeyRow2"></div>
+    </div>
     <div class="letter-settings-panel" id="letterSettingsPanel">
         <div>
             <label id="titleLabel">信纸标题</label>
@@ -542,10 +606,6 @@
             <label id="senderLabel">寄信人</label>
             <input type="text" id="senderInput" placeholder="—" maxlength="20" value="">
         </div>
-    </div>
-    <div class="mobile-input-bar" id="mobileInputBar">
-        <div class="row" id="mobileKeyRow1"></div>
-        <div class="row" id="mobileKeyRow2"></div>
     </div>
 </div>
 
@@ -597,7 +657,7 @@
         };
 
         let currentLang = 'zh';
-        let langBtn, titleText, subtitleText, startTypingBtn, drawHeaderLabel,
+        let langBtn, typingLangBtn, titleText, subtitleText, startTypingBtn, drawHeaderLabel,
             saveBtn, clearBtn, backBtn, backHint, exportBtn,
             letterSettingsBtn, letterSettingsPanel, titleLabel, senderLabel,
             letterTitleInput, senderInput, mobileInputBar, mobileKeyRow1, mobileKeyRow2;
@@ -617,6 +677,7 @@
             if (backBtn) backBtn.textContent = t.back;
             if (backHint) backHint.textContent = t.backHint;
             if (langBtn) langBtn.textContent = t.langBtn;
+            if (typingLangBtn) typingLangBtn.textContent = t.langBtn;
             if (exportBtn) exportBtn.textContent = t.exportBtn;
             if (letterSettingsBtn) letterSettingsBtn.textContent = t.letterSettingsBtn;
             if (titleLabel) titleLabel.textContent = t.titleLabel;
@@ -696,6 +757,7 @@
 
         function initRefs() {
             langBtn = document.getElementById('langToggle');
+            typingLangBtn = document.getElementById('typingLangBtn');
             titleText = document.getElementById('titleText');
             subtitleText = document.getElementById('subtitleText');
             startTypingBtn = document.getElementById('startTypingBtn');
@@ -875,18 +937,13 @@
 
         // ========== 打字模式 ==========
         let typingMode = false;
-        const CELL_SIZE = 64;
-        const CELL_GAP = 6;
-        const MARGIN = 32;
         let cursorCol = 0, cursorRow = 0;
         let typedData = [];
         let tW = 0, tH = 0;
         let tmpCanvas = null;
 
-        // 猫咪头随机插入状态
         let charCountSinceCat = 0;
-        let nextCatThreshold = 8 + Math.floor(Math.random() * 8); // 8~15
-        // 猫咪头快照（图片数据），插入到格子时用
+        let nextCatThreshold = 8 + Math.floor(Math.random() * 8);
         let catHeadSnapshot = null;
 
         function getTmpCanvas() {
@@ -896,17 +953,13 @@
             return tmpCanvas;
         }
 
-        // 生成手绘猫咪头快照（400x400 的 ImageData，方便统一缩放绘制）
         function generateCatHeadSnapshot() {
             const c = document.createElement('canvas');
             c.width = W;
             c.height = H;
             const cx = c.getContext('2d');
-
-            // 透明背景
             cx.clearRect(0, 0, W, H);
 
-            // 猫咪脸型（圆润的椭圆）
             cx.fillStyle = '#ffd6a5';
             cx.beginPath();
             cx.ellipse(W/2, H/2 + 10, 130, 120, 0, 0, Math.PI * 2);
@@ -915,7 +968,6 @@
             cx.lineWidth = 8;
             cx.stroke();
 
-            // 左耳
             cx.fillStyle = '#ffd6a5';
             cx.beginPath();
             cx.moveTo(W/2 - 110, H/2 - 80);
@@ -925,7 +977,6 @@
             cx.fill();
             cx.stroke();
 
-            // 右耳
             cx.beginPath();
             cx.moveTo(W/2 + 110, H/2 - 80);
             cx.lineTo(W/2 + 150, H/2 - 150);
@@ -934,7 +985,6 @@
             cx.fill();
             cx.stroke();
 
-            // 内耳粉色
             cx.fillStyle = '#ffb3ba';
             cx.beginPath();
             cx.moveTo(W/2 - 105, H/2 - 90);
@@ -949,7 +999,6 @@
             cx.closePath();
             cx.fill();
 
-            // 眼睛（圆圆的）
             cx.fillStyle = '#3a2a2a';
             cx.beginPath();
             cx.arc(W/2 - 55, H/2 - 10, 22, 0, Math.PI * 2);
@@ -958,7 +1007,6 @@
             cx.arc(W/2 + 55, H/2 - 10, 22, 0, Math.PI * 2);
             cx.fill();
 
-            // 眼睛高光
             cx.fillStyle = '#ffffff';
             cx.beginPath();
             cx.arc(W/2 - 62, H/2 - 18, 8, 0, Math.PI * 2);
@@ -967,7 +1015,6 @@
             cx.arc(W/2 + 48, H/2 - 18, 8, 0, Math.PI * 2);
             cx.fill();
 
-            // 鼻子（小三角）
             cx.fillStyle = '#ff8a8a';
             cx.beginPath();
             cx.moveTo(W/2, H/2 + 25);
@@ -976,7 +1023,6 @@
             cx.closePath();
             cx.fill();
 
-            // 嘴巴（w 形）
             cx.strokeStyle = '#8a6a4a';
             cx.lineWidth = 6;
             cx.lineCap = 'round';
@@ -989,11 +1035,9 @@
             cx.quadraticCurveTo(W/2 + 30, H/2 + 75, W/2 + 55, H/2 + 45);
             cx.stroke();
 
-            // 胡须（左右各三根）
             cx.strokeStyle = '#8a6a4a';
             cx.lineWidth = 5;
             cx.lineCap = 'round';
-            // 左
             cx.beginPath();
             cx.moveTo(W/2 - 120, H/2 + 10);
             cx.lineTo(W/2 - 180, H/2 - 10);
@@ -1006,7 +1050,6 @@
             cx.moveTo(W/2 - 120, H/2 + 60);
             cx.lineTo(W/2 - 180, H/2 + 90);
             cx.stroke();
-            // 右
             cx.beginPath();
             cx.moveTo(W/2 + 120, H/2 + 10);
             cx.lineTo(W/2 + 180, H/2 - 10);
@@ -1023,21 +1066,18 @@
             return cx.getImageData(0, 0, W, H);
         }
 
-        // 初始化猫咪头快照
         catHeadSnapshot = generateCatHeadSnapshot();
-
-        function getMaxCols() {
-            const cell = isMobile ? 44 : 64;
-            const gap = isMobile ? 5 : 6;
-            const margin = isMobile ? 16 : 32;
-            return Math.max(1, Math.floor((tW - margin * 2) / (cell + gap)));
-        }
 
         function getCellParams() {
             if (isMobile) {
                 return { cell: 44, gap: 5, margin: 16 };
             }
             return { cell: 64, gap: 6, margin: 32 };
+        }
+
+        function getMaxCols() {
+            const { cell, gap, margin } = getCellParams();
+            return Math.max(1, Math.floor((tW - margin * 2) / (cell + gap)));
         }
 
         function getCellPos(col, row) {
@@ -1049,20 +1089,31 @@
         }
 
         function initTypingCanvas() {
-            tW = window.innerWidth;
-            tH = window.innerHeight;
-            typingCanvas.width = tW;
-            typingCanvas.height = tH;
             cursorCol = 0;
             cursorRow = 0;
             typedData = [];
-            // 重置猫咪计数
             charCountSinceCat = 0;
             nextCatThreshold = 8 + Math.floor(Math.random() * 8);
-            renderTypingCanvas();
+            updateTypingCanvasSize();
+        }
+
+        function updateTypingCanvasSize() {
+            const rect = typingCanvas.parentElement.getBoundingClientRect();
+            const w = Math.round(rect.width);
+            const h = Math.round(rect.height);
+            if (w > 0 && h > 0) {
+                if (typingCanvas.width !== w || typingCanvas.height !== h) {
+                    typingCanvas.width = w;
+                    typingCanvas.height = h;
+                }
+                tW = w;
+                tH = h;
+                renderTypingCanvas();
+            }
         }
 
         function renderTypingCanvas() {
+            if (tW === 0 || tH === 0) return;
             const { cell, gap, margin } = getCellParams();
             tctx.fillStyle = '#fffbf5';
             tctx.fillRect(0, 0, tW, tH);
@@ -1084,7 +1135,6 @@
 
                     const key = typedData[idx];
                     if (key === '__CAT__') {
-                        // 画猫咪头
                         if (catHeadSnapshot) {
                             const tmp = getTmpCanvas();
                             const tcx = tmp.getContext('2d');
@@ -1112,21 +1162,17 @@
             }
         }
 
-        // 尝试在空白格子中插入一个猫咪头
         function tryInsertCatHead() {
             const maxCols = getMaxCols();
             const totalCells = Math.max(typedData.length, (cursorRow + 1) * maxCols);
-            // 收集空白格子位置（未定义或 null 且不是当前光标位置）
             const emptySlots = [];
             for (let i = 0; i < totalCells; i++) {
-                // 跳过当前光标所在格，避免和光标冲突
                 if (i === cursorRow * maxCols + cursorCol) continue;
                 if (typedData[i] === undefined || typedData[i] === null) {
                     emptySlots.push(i);
                 }
             }
             if (emptySlots.length === 0) return false;
-            // 随机选一个空位
             const slot = emptySlots[Math.floor(Math.random() * emptySlots.length)];
             typedData[slot] = '__CAT__';
             return true;
@@ -1136,23 +1182,24 @@
             if (savedKeys.size === 0) return;
             typingMode = true;
             overlay.classList.add('show');
-            initTypingCanvas();
-            if (isMobile) {
-                buildMobileInputBar();
-                mobileInputBar.classList.add('show');
-                typingCanvas.style.height = `calc(100% - 120px)`;
-                tH = window.innerHeight - 120;
-                typingCanvas.height = tH;
-                renderTypingCanvas();
-            }
+            // 隐藏全局语言按钮（顶部 bar 里有语言切换）
+            langBtn.classList.add('hide');
+            // 虚拟输入栏所有设备都显示
+            buildMobileInputBar();
+            mobileInputBar.classList.add('show');
+            requestAnimationFrame(() => {
+                setTimeout(() => {
+                    initTypingCanvas();
+                }, 30);
+            });
         }
 
         function exitTypingMode() {
             typingMode = false;
             overlay.classList.remove('show');
+            langBtn.classList.remove('hide');
             letterSettingsPanel.classList.remove('show');
             mobileInputBar.classList.remove('show');
-            typingCanvas.style.height = '100%';
             buildKeyboard();
         }
 
@@ -1212,7 +1259,6 @@
                 cursorCol++;
                 if (cursorCol >= maxCols) { cursorCol = 0; cursorRow++; }
 
-                // 字符计数，触发猫咪头
                 charCountSinceCat++;
                 if (charCountSinceCat >= nextCatThreshold) {
                     if (tryInsertCatHead()) {
@@ -1331,7 +1377,7 @@
             }
         }
 
-        // ========== 导出为手写信图片 ==========
+        // ========== 导出 ==========
         function exportAsLetter() {
             if (typedData.length === 0 || typedData.every(d => d === null || d === undefined)) {
                 return;
@@ -1503,6 +1549,14 @@
                 }
             });
 
+            // 两个语言按钮共用切换逻辑
+            const toggleLang = () => {
+                const next = currentLang === 'zh' ? 'en' : 'zh';
+                applyLanguage(next);
+            };
+            langBtn.addEventListener('click', toggleLang);
+            typingLangBtn.addEventListener('click', toggleLang);
+
             window.addEventListener('keydown', (e) => {
                 if (e.ctrlKey || e.altKey || e.metaKey) return;
                 if (typingMode) {
@@ -1512,25 +1566,17 @@
 
             window.addEventListener('resize', () => {
                 if (typingMode) {
-                    if (isMobile) {
-                        typingCanvas.style.height = `calc(100% - 120px)`;
-                        tH = window.innerHeight - 120;
-                        typingCanvas.width = window.innerWidth;
-                        typingCanvas.height = tH;
-                        tW = window.innerWidth;
-                        renderTypingCanvas();
-                    } else {
-                        initTypingCanvas();
-                    }
+                    updateTypingCanvasSize();
+                }
+            });
+
+            window.addEventListener('orientationchange', () => {
+                if (typingMode) {
+                    setTimeout(updateTypingCanvasSize, 100);
                 }
             });
 
             typingCanvas.addEventListener('mousedown', (e) => e.preventDefault());
-
-            langBtn.addEventListener('click', () => {
-                const next = currentLang === 'zh' ? 'en' : 'zh';
-                applyLanguage(next);
-            });
         }
 
         function init() {
