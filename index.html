@@ -47,7 +47,6 @@
             gap: 0.3rem;
         }
 
-        /* ========== 开场键盘 ========== */
         #keypadScreen {
             display: flex;
             flex-direction: column;
@@ -75,7 +74,6 @@
             margin-top: -0.5rem;
         }
 
-        /* ========== 键盘尺寸：默认手机小尺寸 ========== */
         .keyboard-case {
             background: rgba(255, 255, 255, 0.45);
             padding: 0.8rem 0.6rem;
@@ -188,7 +186,6 @@
         .key-fn.w-space { width: 180px; }
         .key-fn.w-ctrl { width: 50px; }
 
-        /* ========== 电脑端：放大键盘 ========== */
         @media (min-width: 768px) {
             .keyboard-case {
                 padding: 1.4rem 1.2rem;
@@ -248,7 +245,6 @@
             box-shadow: none;
         }
 
-        /* ========== 画布界面 ========== */
         #drawScreen {
             display: none;
             flex-direction: column;
@@ -331,7 +327,6 @@
             color: #5a5a8a;
         }
 
-        /* ========== 打字模式 ========== */
         #typingOverlay {
             display: none;
             position: fixed;
@@ -439,7 +434,6 @@
             box-shadow: 0 0 0 3px rgba(200, 182, 226, 0.2);
         }
 
-        /* 手机打字模式底部输入栏 */
         .mobile-input-bar {
             display: none;
             position: fixed;
@@ -889,12 +883,148 @@
         let tW = 0, tH = 0;
         let tmpCanvas = null;
 
+        // 猫咪头随机插入状态
+        let charCountSinceCat = 0;
+        let nextCatThreshold = 8 + Math.floor(Math.random() * 8); // 8~15
+        // 猫咪头快照（图片数据），插入到格子时用
+        let catHeadSnapshot = null;
+
         function getTmpCanvas() {
             if (!tmpCanvas) tmpCanvas = document.createElement('canvas');
             tmpCanvas.width = W;
             tmpCanvas.height = H;
             return tmpCanvas;
         }
+
+        // 生成手绘猫咪头快照（400x400 的 ImageData，方便统一缩放绘制）
+        function generateCatHeadSnapshot() {
+            const c = document.createElement('canvas');
+            c.width = W;
+            c.height = H;
+            const cx = c.getContext('2d');
+
+            // 透明背景
+            cx.clearRect(0, 0, W, H);
+
+            // 猫咪脸型（圆润的椭圆）
+            cx.fillStyle = '#ffd6a5';
+            cx.beginPath();
+            cx.ellipse(W/2, H/2 + 10, 130, 120, 0, 0, Math.PI * 2);
+            cx.fill();
+            cx.strokeStyle = '#8a6a4a';
+            cx.lineWidth = 8;
+            cx.stroke();
+
+            // 左耳
+            cx.fillStyle = '#ffd6a5';
+            cx.beginPath();
+            cx.moveTo(W/2 - 110, H/2 - 80);
+            cx.lineTo(W/2 - 150, H/2 - 150);
+            cx.lineTo(W/2 - 40, H/2 - 120);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+
+            // 右耳
+            cx.beginPath();
+            cx.moveTo(W/2 + 110, H/2 - 80);
+            cx.lineTo(W/2 + 150, H/2 - 150);
+            cx.lineTo(W/2 + 40, H/2 - 120);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+
+            // 内耳粉色
+            cx.fillStyle = '#ffb3ba';
+            cx.beginPath();
+            cx.moveTo(W/2 - 105, H/2 - 90);
+            cx.lineTo(W/2 - 130, H/2 - 130);
+            cx.lineTo(W/2 - 65, H/2 - 110);
+            cx.closePath();
+            cx.fill();
+            cx.beginPath();
+            cx.moveTo(W/2 + 105, H/2 - 90);
+            cx.lineTo(W/2 + 130, H/2 - 130);
+            cx.lineTo(W/2 + 65, H/2 - 110);
+            cx.closePath();
+            cx.fill();
+
+            // 眼睛（圆圆的）
+            cx.fillStyle = '#3a2a2a';
+            cx.beginPath();
+            cx.arc(W/2 - 55, H/2 - 10, 22, 0, Math.PI * 2);
+            cx.fill();
+            cx.beginPath();
+            cx.arc(W/2 + 55, H/2 - 10, 22, 0, Math.PI * 2);
+            cx.fill();
+
+            // 眼睛高光
+            cx.fillStyle = '#ffffff';
+            cx.beginPath();
+            cx.arc(W/2 - 62, H/2 - 18, 8, 0, Math.PI * 2);
+            cx.fill();
+            cx.beginPath();
+            cx.arc(W/2 + 48, H/2 - 18, 8, 0, Math.PI * 2);
+            cx.fill();
+
+            // 鼻子（小三角）
+            cx.fillStyle = '#ff8a8a';
+            cx.beginPath();
+            cx.moveTo(W/2, H/2 + 25);
+            cx.lineTo(W/2 - 15, H/2 + 45);
+            cx.lineTo(W/2 + 15, H/2 + 45);
+            cx.closePath();
+            cx.fill();
+
+            // 嘴巴（w 形）
+            cx.strokeStyle = '#8a6a4a';
+            cx.lineWidth = 6;
+            cx.lineCap = 'round';
+            cx.beginPath();
+            cx.moveTo(W/2, H/2 + 45);
+            cx.quadraticCurveTo(W/2 - 30, H/2 + 75, W/2 - 55, H/2 + 45);
+            cx.stroke();
+            cx.beginPath();
+            cx.moveTo(W/2, H/2 + 45);
+            cx.quadraticCurveTo(W/2 + 30, H/2 + 75, W/2 + 55, H/2 + 45);
+            cx.stroke();
+
+            // 胡须（左右各三根）
+            cx.strokeStyle = '#8a6a4a';
+            cx.lineWidth = 5;
+            cx.lineCap = 'round';
+            // 左
+            cx.beginPath();
+            cx.moveTo(W/2 - 120, H/2 + 10);
+            cx.lineTo(W/2 - 180, H/2 - 10);
+            cx.stroke();
+            cx.beginPath();
+            cx.moveTo(W/2 - 120, H/2 + 35);
+            cx.lineTo(W/2 - 180, H/2 + 40);
+            cx.stroke();
+            cx.beginPath();
+            cx.moveTo(W/2 - 120, H/2 + 60);
+            cx.lineTo(W/2 - 180, H/2 + 90);
+            cx.stroke();
+            // 右
+            cx.beginPath();
+            cx.moveTo(W/2 + 120, H/2 + 10);
+            cx.lineTo(W/2 + 180, H/2 - 10);
+            cx.stroke();
+            cx.beginPath();
+            cx.moveTo(W/2 + 120, H/2 + 35);
+            cx.lineTo(W/2 + 180, H/2 + 40);
+            cx.stroke();
+            cx.beginPath();
+            cx.moveTo(W/2 + 120, H/2 + 60);
+            cx.lineTo(W/2 + 180, H/2 + 90);
+            cx.stroke();
+
+            return cx.getImageData(0, 0, W, H);
+        }
+
+        // 初始化猫咪头快照
+        catHeadSnapshot = generateCatHeadSnapshot();
 
         function getMaxCols() {
             const cell = isMobile ? 44 : 64;
@@ -926,6 +1056,9 @@
             cursorCol = 0;
             cursorRow = 0;
             typedData = [];
+            // 重置猫咪计数
+            charCountSinceCat = 0;
+            nextCatThreshold = 8 + Math.floor(Math.random() * 8);
             renderTypingCanvas();
         }
 
@@ -950,7 +1083,15 @@
                     tctx.setLineDash([]);
 
                     const key = typedData[idx];
-                    if (key !== undefined && key !== null) {
+                    if (key === '__CAT__') {
+                        // 画猫咪头
+                        if (catHeadSnapshot) {
+                            const tmp = getTmpCanvas();
+                            const tcx = tmp.getContext('2d');
+                            tcx.putImageData(catHeadSnapshot, 0, 0);
+                            tctx.drawImage(tmp, pos.x, pos.y, cell, cell);
+                        }
+                    } else if (key !== undefined && key !== null) {
                         const snap = keySnapshots[key];
                         if (snap) {
                             const tmp = getTmpCanvas();
@@ -969,6 +1110,26 @@
                 tctx.setLineDash([]);
                 tctx.strokeRect(pos.x + 1.5, pos.y + 1.5, cell - 3, cell - 3);
             }
+        }
+
+        // 尝试在空白格子中插入一个猫咪头
+        function tryInsertCatHead() {
+            const maxCols = getMaxCols();
+            const totalCells = Math.max(typedData.length, (cursorRow + 1) * maxCols);
+            // 收集空白格子位置（未定义或 null 且不是当前光标位置）
+            const emptySlots = [];
+            for (let i = 0; i < totalCells; i++) {
+                // 跳过当前光标所在格，避免和光标冲突
+                if (i === cursorRow * maxCols + cursorCol) continue;
+                if (typedData[i] === undefined || typedData[i] === null) {
+                    emptySlots.push(i);
+                }
+            }
+            if (emptySlots.length === 0) return false;
+            // 随机选一个空位
+            const slot = emptySlots[Math.floor(Math.random() * emptySlots.length)];
+            typedData[slot] = '__CAT__';
+            return true;
         }
 
         function enterTypingMode() {
@@ -1050,6 +1211,16 @@
                 typedData[idx] = key;
                 cursorCol++;
                 if (cursorCol >= maxCols) { cursorCol = 0; cursorRow++; }
+
+                // 字符计数，触发猫咪头
+                charCountSinceCat++;
+                if (charCountSinceCat >= nextCatThreshold) {
+                    if (tryInsertCatHead()) {
+                        charCountSinceCat = 0;
+                        nextCatThreshold = 8 + Math.floor(Math.random() * 8);
+                    }
+                }
+
                 renderTypingCanvas();
                 return;
             }
@@ -1246,14 +1417,25 @@
                     lctx.strokeRect(x, y, CELL, CELL);
                     lctx.setLineDash([]);
 
-                    const snap = keySnapshots[key];
-                    if (snap) {
-                        const tmp = document.createElement('canvas');
-                        tmp.width = W;
-                        tmp.height = H;
-                        const tcx = tmp.getContext('2d');
-                        tcx.putImageData(snap, 0, 0);
-                        lctx.drawImage(tmp, x, y, CELL, CELL);
+                    if (key === '__CAT__') {
+                        if (catHeadSnapshot) {
+                            const tmp = document.createElement('canvas');
+                            tmp.width = W;
+                            tmp.height = H;
+                            const tcx = tmp.getContext('2d');
+                            tcx.putImageData(catHeadSnapshot, 0, 0);
+                            lctx.drawImage(tmp, x, y, CELL, CELL);
+                        }
+                    } else {
+                        const snap = keySnapshots[key];
+                        if (snap) {
+                            const tmp = document.createElement('canvas');
+                            tmp.width = W;
+                            tmp.height = H;
+                            const tcx = tmp.getContext('2d');
+                            tcx.putImageData(snap, 0, 0);
+                            lctx.drawImage(tmp, x, y, CELL, CELL);
+                        }
                     }
                 }
             }
