@@ -75,6 +75,7 @@
             margin-top: -0.5rem;
         }
 
+        /* ========== 键盘尺寸：默认手机小尺寸 ========== */
         .keyboard-case {
             background: rgba(255, 255, 255, 0.45);
             padding: 0.8rem 0.6rem;
@@ -98,7 +99,7 @@
             padding: 0.5rem;
             border-radius: 0.8rem;
             box-shadow: inset 0 2px 8px rgba(140, 120, 170, 0.15);
-            min-width: 560px; /* 手机横向滚动 */
+            min-width: 560px;
         }
 
         .key-row {
@@ -186,6 +187,47 @@
         .key-fn.w-back { width: 62px; }
         .key-fn.w-space { width: 180px; }
         .key-fn.w-ctrl { width: 50px; }
+
+        /* ========== 电脑端：放大键盘 ========== */
+        @media (min-width: 768px) {
+            .keyboard-case {
+                padding: 1.4rem 1.2rem;
+                border-radius: 1.4rem;
+            }
+            .keyboard-inner {
+                gap: 0.4rem;
+                padding: 0.8rem;
+                border-radius: 1rem;
+                min-width: 720px;
+            }
+            .key-row {
+                gap: 0.35rem;
+            }
+            .key-btn {
+                width: 56px;
+                height: 56px;
+                border-radius: 0.7rem;
+                font-size: 1.1rem;
+            }
+            .key-btn .check {
+                top: 2px;
+                right: 5px;
+                font-size: 0.65rem;
+            }
+            .key-fn {
+                height: 56px;
+                border-radius: 0.7rem;
+                font-size: 0.72rem;
+            }
+            .key-fn.w-tab { width: 76px; }
+            .key-fn.w-caps { width: 90px; }
+            .key-fn.w-shift-l { width: 100px; }
+            .key-fn.w-shift-r { width: 100px; }
+            .key-fn.w-enter { width: 100px; }
+            .key-fn.w-back { width: 90px; }
+            .key-fn.w-space { width: 280px; }
+            .key-fn.w-ctrl { width: 70px; }
+        }
 
         .start-typing-btn {
             padding: 0.75rem 2rem;
@@ -855,7 +897,6 @@
         }
 
         function getMaxCols() {
-            // 手机端格子小一点，一行能放更多
             const cell = isMobile ? 44 : 64;
             const gap = isMobile ? 5 : 6;
             const margin = isMobile ? 16 : 32;
@@ -938,7 +979,6 @@
             if (isMobile) {
                 buildMobileInputBar();
                 mobileInputBar.classList.add('show');
-                // 手机端画布底部留出输入栏高度
                 typingCanvas.style.height = `calc(100% - 120px)`;
                 tH = window.innerHeight - 120;
                 typingCanvas.height = tH;
@@ -955,13 +995,11 @@
             buildKeyboard();
         }
 
-        // 手机端虚拟输入栏
         function buildMobileInputBar() {
             if (!mobileKeyRow1 || !mobileKeyRow2) return;
             mobileKeyRow1.innerHTML = '';
             mobileKeyRow2.innerHTML = '';
 
-            // 第一行：已保存的字符键（最多显示常用的）
             const saved = Array.from(savedKeys).sort();
             saved.forEach((key, i) => {
                 const btn = document.createElement('button');
@@ -974,7 +1012,6 @@
                 mobileKeyRow1.appendChild(btn);
             });
 
-            // 第二行：空格、回车、退格
             const t = I18N[currentLang];
             const spaceBtn = document.createElement('button');
             spaceBtn.className = 'mobile-key fn';
@@ -1004,7 +1041,6 @@
             mobileKeyRow2.appendChild(backBtnM);
         }
 
-        // 统一的按键处理（物理键盘和虚拟键盘共用）
         function handleVirtualKey(key) {
             if (!typingMode) return;
             const maxCols = getMaxCols();
@@ -1232,7 +1268,6 @@
                 lctx.fillText('— made with MomoGrid —', letterW - PAD_X, letterH - PAD_BOTTOM / 2);
             }
 
-            // 手机端：用预览层让用户长按保存
             if (isMobile) {
                 const preview = document.createElement('div');
                 preview.style.cssText = `
